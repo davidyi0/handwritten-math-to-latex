@@ -82,7 +82,7 @@ def _low_light(image, strength, rng):
 # Crooked photo: rotate in the original canvas, without cutting off symbols.
 def _tilt(image, strength, rng):
     h, w = image.shape
-    angle = 15.0 * strength * rng.choice([-1.0, 1.0])
+    angle = 5.0 * strength * rng.choice([-1.0, 1.0])
     theta = np.deg2rad(angle)
     c, s = abs(np.cos(theta)), abs(np.sin(theta))
     # Fit the entire rotated image inside the original canvas. The affine
