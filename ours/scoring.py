@@ -11,7 +11,7 @@ number of reference characters, expressed as a percentage.
 """
 
 import random
-from ours.test_splits import read_test_subset
+from ours.test_splits import TEST_SUBSET, read_test_subset
 import numpy as np
 
 SEED = 7
@@ -160,12 +160,14 @@ def read_predictions(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def line_up(records):
+# Pairs each image in `rows` (default: the whole test subset) with its prediction; records for other images are
+# ignored.
+def line_up(records, rows=None):
     found = {record["id"]: record for record in records}
     if len(found) != len(records):
         raise ValueError("an image appears more than once in this file")
     ids, references, predictions, missing = [], [] , [], 0
-    for row in read_test_subset():
+    for row in read_test_subset() if rows is None else rows:
         record = found.get(row["id"])
         if record is None:
             missing += 1
@@ -193,12 +195,20 @@ def report(name, references, predictions):
 def main():
     parser = argparse.ArgumentParser(description="Score prediction files against the test subset.")
     parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument(
+        "--labels",
+        type=Path,
+        default=TEST_SUBSET,
+        help="TSV of the images to score, e.g. easy_labels.tsv from ours.split_by_difficulty (default: all 2,000)",
+    )
     args = parser.parse_args()
 
+    rows = read_test_subset(args.labels)                                        # the images every file is scored on
+    print(f"scoring on {args.labels.name}: {len(rows)} images")
     runs = []
     for path in args.files:
         records = read_predictions(path)
-        ids, references, predictions, missing = line_up(records)
+        ids, references, predictions, missing = line_up(records, rows)
         name = records[0]["model"] if records else path.stem
 
         print(f"\n{path.name}: {len(records)} records, {missing} missing")
