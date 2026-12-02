@@ -42,6 +42,22 @@ def rewrite(symbols):
     return [REWRITE.get(symbol, symbol) for symbol in symbols]
 
 
+# x ^ 2 is equivalent to x ^ { 2 }: without braces, a script takes one symbol
+# (x ^ 1 0 is x ^ { 1 } 0). A command with its own braces (x ^ \frac { 1 } { 2 })
+# is left alone, since its argument count isn't known here.
+def brace_scripts(symbols):
+    out = []
+    for i, symbol in enumerate(symbols):
+        bare = (
+            i > 0
+            and symbols[i - 1] in ("^", "_")
+            and symbol not in ("{", "}", "^", "_")
+            and not (symbol.startswith("\\") and symbols[i + 1 : i + 2] == ["{"])
+        )
+        out += ["{", symbol, "}"] if bare else [symbol]
+    return out
+
+
 # x ^ {1} _ {2}  is equivalent to x _ {2} ^ {1}
 def sort_scripts(symbols):
     out = list(symbols)
@@ -85,4 +101,4 @@ def drop(symbols):
 
 
 def normalize(latex):
-    return " ".join(sort_scripts(rewrite(drop(symbolize(latex)))))
+    return " ".join(sort_scripts(brace_scripts(rewrite(drop(symbolize(latex))))))
