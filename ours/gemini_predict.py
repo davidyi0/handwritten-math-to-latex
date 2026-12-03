@@ -19,6 +19,8 @@ Write only the expression: no $ signs, no \[ \], no \begin environments, no word
 Use \frac (not \dfrac), \times and \div for those signs, and ^ { } and _ { } for scripts. If a symbol is unclear, give your best guess.
 Answer with a JSON list, one entry per image, in order: [{"image": 1, "latex": "..."}, {"image": 2, "latex": "..."}]"""
 WRAPPERS = re.compile(r"^(\$\$|\$|\\\[|\\\()\s*|\s*(\$\$|\$|\\\]|\\\))$")
+# An unescaped \frac, \times, \beta, \neq or \right in Gemini's JSON decodes to a control character; this undoes it exactly.
+UNDO_ESCAPES = str.maketrans({"\f": "\\f", "\t": "\\t", "\b": "\\b", "\n": "\\n", "\r": "\\r"})
 
 
 # (id, path, degradation, strength) for every image: from a manifest (like predict.py's) or every image in the folder.
@@ -37,6 +39,7 @@ def list_items(images, manifest, per_difficulty):
 
 # Strips code fences, math delimiters and display-only commands Gemini adds around an expression.
 def clean(latex):
+    latex = latex.translate(UNDO_ESCAPES)
     latex = re.sub(r"^```\w*|```$", "", latex.strip()).strip()
     latex = WRAPPERS.sub("", latex).strip()
     latex = re.sub(r"\\[dt]frac\b", r"\\frac", latex)
@@ -54,7 +57,11 @@ def ask(client, model, batch):
     config = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
     response = client.models.generate_content(model=model, contents=contents, config=config)
     text = re.sub(r"^```\w*|```$", "", (response.text or "").strip())
-    answers = {int(a["image"]): clean(str(a["latex"])) for a in json.loads(text)}
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        parsed = json.loads(re.sub(r'\\(\\|")|\\', lambda m: m.group(0) if m.group(1) else "\\\\", text))
+    answers = {int(a["image"]): clean(str(a["latex"])) for a in parsed}
     return [answers.get(k) for k in range(1, len(batch) + 1)]
 
 
@@ -67,12 +74,14 @@ def record(item, model, prediction, latency, batch_size, error=None):
     return rec
 
 
-# Keeps the finished records in `out` and drops failed ones, so this run retries them; returns the finished ids.
+# Keeps the finished records in `out` (repairing escapes in older ones) and drops failed ones, so this run retries them.
 def resume(out):
     if not out.exists():
         return set()
     with open(out, encoding="utf-8") as f:
         kept = [r for r in (json.loads(line) for line in f if line.strip()) if "error" not in r]
+    for r in kept:
+        r["prediction"] = r["prediction"].translate(UNDO_ESCAPES)
     with open(out, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r) + "\n" for r in kept)
     return {r["id"] for r in kept}
@@ -117,11 +126,11 @@ def main():
                         print(f"daily request limit reached after {requests} requests; rerun after the daily reset, or turn on billing for the key, to continue")
                         return
                     error = message.splitlines()[0][:200] if message else type(e).__name__
-                    rate_limited = "429" in message or "RESOURCE_EXHAUSTED" in message
-                    if not rate_limited and attempt >= 1:
+                    busy = any(code in message for code in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE", "overloaded", "high demand"))
+                    if not busy and attempt >= 1:
                         break
                     print(f"request failed ({error}); retrying")
-                    time.sleep(60 if rate_limited else 5)
+                    time.sleep(30 * (attempt + 1) if busy else 5)
             latency = (time.perf_counter() - begin) / len(batch)
             requests += 1
             for k, item in enumerate(batch):
