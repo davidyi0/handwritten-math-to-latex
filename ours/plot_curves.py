@@ -4,10 +4,11 @@ import argparse
 import csv
 from pathlib import Path
 
-COLORS = {"imagenet": "#eda100", "photo_aug_imagenet": "#eb6834", "curriculum_imagenet": "#1baf7a", "baseline": "#2a78d6"}
-SPARE_COLORS = ["#e87ba4", "#008300", "#6250d6", "#e34948"]
+COLORS = {"imagenet": "#eda100", "photo_aug_imagenet": "#eb6834", "curriculum_imagenet": "#1baf7a", "baseline": "#2a78d6",
+          "gemini": "#6250d6"}
+SPARE_COLORS = ["#e87ba4", "#008300", "#e34948"]
 NAMES = {"imagenet": "ImageNet encoder", "photo_aug_imagenet": "ImageNet + photo augmentation",
-         "curriculum_imagenet": "ImageNet + curriculum", "baseline": "CROHME encoder"}
+         "curriculum_imagenet": "ImageNet + curriculum", "baseline": "CROHME encoder", "gemini": "Gemini"}
 SURFACE, TEXT, TEXT_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 METRICS = {"val_ExpRate": ("Validation ExpRate (%)", 100.0), "val_loss": ("Validation loss", 1.0)}
 

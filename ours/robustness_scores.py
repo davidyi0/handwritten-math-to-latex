@@ -10,7 +10,7 @@ from ours.degrade import KINDS, TEST_KINDS
 from ours.plot_curves import COLORS, GRID, NAMES, SPARE_COLORS, SURFACE, TEXT, TEXT_2
 from ours.scoring import NAMES as METRICS
 from ours.scoring import confidence_interval, line_up, paired_difference, read_predictions, scores
-from ours.test_splits import read_test_subset
+from ours.test_splits import read_test_subset, slice_ids
 
 TITLES = {"shadow": "Shadow", "low_light": "Low light", "tilt": "Tilt", "blur": "Blur", "low_res": "Low resolution",
           "jpeg": "JPEG compression", "noise": "Sensor noise"}
@@ -105,14 +105,19 @@ def main():
     parser.add_argument("files", nargs="+", type=Path, help="prediction files; clean ones are scored on the same images")
     parser.add_argument("--labels", type=Path, required=True, help="labels.tsv written by ours.robustness_set")
     parser.add_argument("--out", type=Path, required=True, help="folder for robustness_scores.csv and robustness.png")
+    parser.add_argument("--per-difficulty", type=int, help="score only slice_ids(..., N), e.g. the images Gemini saw")
+    parser.add_argument("--name", default="robustness", help="file names: NAME_scores.csv and NAME.png")
     args = parser.parse_args()
 
     rows = read_test_subset(args.labels)
+    if args.per_difficulty:
+        keep = slice_ids(read_test_subset(), args.per_difficulty)
+        rows = [r for r in rows if r["id"] in keep]
     groups, models = group(args.files)
     table = score_all(groups, models, rows)
     args.out.mkdir(parents=True, exist_ok=True)
     columns = list(dict.fromkeys(k for r in table for k in r))
-    with open(args.out / "robustness_scores.csv", "w", newline="", encoding="utf-8") as f:
+    with open(args.out / f"{args.name}_scores.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()
         writer.writerows(table)
@@ -137,8 +142,8 @@ def main():
     if missing:
         print("missing predictions (scored as wrong):", "; ".join(missing))
     print("* the paired 95% interval for the difference excludes zero")
-    plot(table, models, args.out / "robustness.png")
-    print(f"wrote {args.out / 'robustness_scores.csv'} and {args.out / 'robustness.png'}")
+    plot(table, models, args.out / f"{args.name}.png")
+    print(f"wrote {args.out / f'{args.name}_scores.csv'} and {args.out / f'{args.name}.png'}")
 
 
 if __name__ == "__main__":
