@@ -1,0 +1,82 @@
+scoring on hme100k_test_subset.tsv: 2000 images
+
+imagenet_clean.jsonl: 2000 records, 0 missing
+imagenet
+exact     58.85%   95% [ 56.70%, 60.95%]
+within1   77.20%   95% [ 75.35%, 79.00%]
+within2   84.80%   95% [ 83.20%, 86.35%]
+within3   88.75%   95% [ 87.35%, 90.10%]
+cer        6.79%   95% [  6.18%,  7.42%]
+
+photo_aug_imagenet_clean.jsonl: 2000 records, 0 missing
+photo_aug_imagenet
+exact     58.80%   95% [ 56.65%, 60.95%]
+within1   77.45%   95% [ 75.65%, 79.25%]
+within2   84.45%   95% [ 82.90%, 86.00%]
+within3   88.20%   95% [ 86.80%, 89.60%]
+cer        7.11%   95% [  6.35%,  8.00%]
+
+curriculum_imagenet_clean.jsonl: 2000 records, 0 missing
+curriculum_imagenet
+exact     60.00%   95% [ 57.80%, 62.15%]
+within1   77.55%   95% [ 75.70%, 79.40%]
+within2   85.05%   95% [ 83.50%, 86.60%]
+within3   88.80%   95% [ 87.40%, 90.15%]
+cer        6.84%   95% [  6.20%,  7.54%]
+
+baseline_clean.jsonl: 2000 records, 0 missing
+baseline
+exact     58.75%   95% [ 56.55%, 60.90%]
+within1   76.90%   95% [ 75.05%, 78.75%]
+within2   83.45%   95% [ 81.85%, 85.10%]
+within3   88.10%   95% [ 86.70%, 89.50%]
+cer        7.50%   95% [  6.81%,  8.20%]
+
+zero_shot_clean.jsonl: 2000 records, 0 missing
+zero_shot
+exact      0.35%   95% [  0.10%,  0.65%]
+within1    0.65%   95% [  0.35%,  1.00%]
+within2    1.25%   95% [  0.80%,  1.75%]
+within3    2.40%   95% [  1.75%,  3.10%]
+cer      123.77%   95% [110.01%,139.52%]
+
+photo_aug_imagenet minus imagenet (paired, same images)
+  exact      -0.05% [ -1.65%,  +1.50%] 
+  within1    +0.25% [ -1.15%,  +1.70%] 
+  within2    -0.35% [ -1.55%,  +0.90%] 
+  within3    -0.55% [ -1.70%,  +0.60%] 
+  cer        +0.32% [ -0.26%,  +1.07%] 
+
+curriculum_imagenet minus imagenet (paired, same images)
+  exact      +1.15% [ -0.45%,  +2.70%] 
+  within1    +0.35% [ -1.15%,  +1.80%] 
+  within2    +0.25% [ -1.00%,  +1.55%] 
+  within3    +0.05% [ -1.05%,  +1.15%] 
+  cer        +0.06% [ -0.40%,  +0.53%] 
+
+baseline minus imagenet (paired, same images)
+  exact      -0.10% [ -1.85%,  +1.55%] 
+  within1    -0.30% [ -1.70%,  +1.15%] 
+  within2    -1.35% [ -2.60%,  -0.10%] 
+  within3    -0.65% [ -1.80%,  +0.55%] 
+  cer        +0.71% [ +0.25%,  +1.18%] 
+
+zero_shot minus imagenet (paired, same images)
+  exact     -58.50% [-60.70%, -56.35%] 
+  within1   -76.55% [-78.40%, -74.70%] 
+  within2   -83.55% [-85.15%, -81.90%] 
+  within3   -86.35% [-87.85%, -84.85%] 
+  cer      +116.98% [+103.15%, +132.68%] 
+
+curriculum_imagenet minus photo_aug_imagenet (paired, same images)
+  exact      +1.20% [ -0.30%,  +2.70%] 
+  within1    +0.10% [ -1.20%,  +1.40%] 
+  within2    +0.60% [ -0.55%,  +1.75%] 
+  within3    +0.60% [ -0.45%,  +1.65%] 
+  cer        -0.26% [ -0.78%,  +0.19%] 
+
+compiles: predictions that are valid LaTeX (pdflatex builds them without an error)
+imagenet: 1988 of 2000 compile
+photo_aug_imagenet: 1987 of 2000 compile
+curriculum_imagenet: 1985 of 2000 compile
+baseline: 1985 of 2000 compile
