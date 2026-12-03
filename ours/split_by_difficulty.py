@@ -19,7 +19,6 @@ def split_labels(rows, out_dir):
 
 
 # Copies each line of a prediction file, unchanged, into <file name>_<level>.jsonl.
-# Returns the number of lines per level, and how many were left out because their image is not in the subset.
 def split_predictions(path, level_of, out_dir):
     kept = {level: [] for level in DIFFICULTY}
     outside = 0
@@ -27,11 +26,11 @@ def split_predictions(path, level_of, out_dir):
         for line in f:
             if not line.strip():
                 continue
-            level = level_of.get(json.loads(line)["id"])                       
+            level = level_of.get(json.loads(line)["id"])
             if level is None:
-                outside += 1                                                   
+                outside += 1
             else:
-                kept[level].append(line if line.endswith("\n") else line + "\n") 
+                kept[level].append(line if line.endswith("\n") else line + "\n")
     for level, lines in kept.items():
         (out_dir / f"{path.stem}_{level}.jsonl").write_text(
             "".join(lines),
@@ -42,19 +41,32 @@ def split_predictions(path, level_of, out_dir):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Copy labels and predictions into easy / medium / hard files.")
-    parser.add_argument("files", nargs="+", type=Path, help="prediction files (JSON lines)")
-    parser.add_argument("--out", type=Path, help="default: by_difficulty/ next to the first prediction file")
+    parser = argparse.ArgumentParser(
+        description="Copy labels and predictions into easy / medium / hard files."
+    )
+    parser.add_argument(
+        "files", nargs="+", type=Path, help="prediction files (JSON lines)"
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        help="default: by_difficulty/ next to the first prediction file",
+    )
     args = parser.parse_args()
 
-    out_dir = args.out or args.files[0].parent / "by_difficulty"                
+    out_dir = args.out or args.files[0].parent / "by_difficulty"
     out_dir.mkdir(parents=True, exist_ok=True)
-    level_of = split_labels(read_test_subset(), out_dir)                        
+    level_of = split_labels(read_test_subset(), out_dir)
     sizes = Counter(level_of.values())
-    print(f"labels in {out_dir}: " + ", ".join(f"{level} {sizes[level]}" for level in DIFFICULTY))
+    print(
+        f"labels in {out_dir}: "
+        + ", ".join(f"{level} {sizes[level]}" for level in DIFFICULTY)
+    )
     for path in args.files:
         counts, outside = split_predictions(path, level_of, out_dir)
-        parts = [f"{level} {counts[level]}" for level in DIFFICULTY] + [f"not in the subset {outside}"]
+        parts = [f"{level} {counts[level]}" for level in DIFFICULTY] + [
+            f"not in the subset {outside}"
+        ]
         print(f"{path.name}: " + ", ".join(parts))
 
 

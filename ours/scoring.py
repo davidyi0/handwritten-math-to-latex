@@ -160,20 +160,19 @@ def read_predictions(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-# Pairs each image in `rows` (default: the whole test subset) with its prediction; records for other images are
-# ignored.
+# Pairs each image in `rows` (default: the whole test subset) with its prediction
 def line_up(records, rows=None):
     found = {record["id"]: record for record in records}
     if len(found) != len(records):
         raise ValueError("an image appears more than once in this file")
-    ids, references, predictions, missing = [], [] , [], 0
+    ids, references, predictions, missing = [], [], [], 0
     for row in read_test_subset() if rows is None else rows:
         record = found.get(row["id"])
         if record is None:
             missing += 1
             text = ""
         elif "error" in record:
-            text = "" 
+            text = ""
         else:
             text = record["prediction"]
         ids.append(row["id"])
@@ -181,19 +180,28 @@ def line_up(records, rows=None):
         predictions.append(normalize(text))
     return ids, references, predictions, missing
 
+
 def scores(references, predictions):
-    return [exact_match(references,predictions), *(near_miss_rates(references, predictions, k) for k in (1,2,3)), character_error_rate(references, predictions)]
+    return [
+        exact_match(references, predictions),
+        *(near_miss_rates(references, predictions, k) for k in (1, 2, 3)),
+        character_error_rate(references, predictions),
+    ]
 
 
 def report(name, references, predictions):
     intervals = confidence_interval(references, predictions)
     print(name)
-    for metric, value, (low, high) in zip (NAMES, scores(references, predictions), intervals):
+    for metric, value, (low, high) in zip(
+        NAMES, scores(references, predictions), intervals
+    ):
         print(f"{metric:<8}{value:8.2%}   95% [{low:7.2%},{high:7.2%}]")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Score prediction files against the test subset.")
+    parser = argparse.ArgumentParser(
+        description="Score prediction files against the test subset."
+    )
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument(
         "--labels",
@@ -203,7 +211,7 @@ def main():
     )
     args = parser.parse_args()
 
-    rows = read_test_subset(args.labels)                                        # the images every file is scored on
+    rows = read_test_subset(args.labels)
     print(f"scoring on {args.labels.name}: {len(rows)} images")
     runs = []
     for path in args.files:
@@ -218,12 +226,18 @@ def main():
     first_name, references, first = runs[0]
 
     for name, _, predictions in runs[1:]:
-        observed = [b-a for a,b in zip((scores(references, first)), scores(references, predictions))]
+        observed = [
+            b - a
+            for a, b in zip(
+                (scores(references, first)), scores(references, predictions)
+            )
+        ]
         print(f"\n{name} minus {first_name} (paired, same images)")
 
-        for metric, change, (low, high) in zip(NAMES, observed, paired_difference(references, first, predictions)):
+        for metric, change, (low, high) in zip(
+            NAMES, observed, paired_difference(references, first, predictions)
+        ):
             print(f"  {metric:<8} {change:+8.2%} [{low:+7.2%}, {high:+7.2%}] ")
-
 
 
 if __name__ == "__main__":

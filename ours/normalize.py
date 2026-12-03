@@ -3,6 +3,7 @@ Normalize Latex before scoring, need to see gemini's output examples
 """
 
 import re
+from itertools import groupby
 
 SYMBOLS = re.compile(r"\\[A-Za-z]+|\\.|\S")
 
@@ -42,9 +43,19 @@ def rewrite(symbols):
     return [REWRITE.get(symbol, symbol) for symbol in symbols]
 
 
+# f ' is f ^ { \prime } in TeX, and f ' ' is f ^ { \prime \prime }
+def expand_primes(symbols):
+    out = []
+    for symbol, run in groupby(symbols):
+        count = len(list(run))
+        if symbol == "'":
+            out += ["^", "{", *[r"\prime"] * count, "}"]
+        else:
+            out += [symbol] * count
+    return out
+
+
 # x ^ 2 is equivalent to x ^ { 2 }: without braces, a script takes one symbol
-# (x ^ 1 0 is x ^ { 1 } 0). A command with its own braces (x ^ \frac { 1 } { 2 })
-# is left alone, since its argument count isn't known here.
 def brace_scripts(symbols):
     out = []
     for i, symbol in enumerate(symbols):
@@ -101,4 +112,6 @@ def drop(symbols):
 
 
 def normalize(latex):
-    return " ".join(sort_scripts(brace_scripts(rewrite(drop(symbolize(latex))))))
+    return " ".join(
+        sort_scripts(brace_scripts(expand_primes(rewrite(drop(symbolize(latex))))))
+    )
