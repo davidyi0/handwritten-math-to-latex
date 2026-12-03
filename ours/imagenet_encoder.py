@@ -60,7 +60,7 @@ def load_lit_comer(ckpt, device="cpu"):
 
     saved = torch.load(ckpt, map_location="cpu", weights_only=False)
     if IMAGENET_KEY not in saved["state_dict"]:
-        return LitCoMER.load_from_checkpoint(str(ckpt), map_location=device).eval()
+        return LitCoMER.load_from_checkpoint(str(ckpt), map_location="cpu").eval().to(device)
     lit = swap_encoder(LitCoMER(**saved["hyper_parameters"]), pretrained=False)
     lit.load_state_dict(saved["state_dict"])
     return lit.eval().to(device)

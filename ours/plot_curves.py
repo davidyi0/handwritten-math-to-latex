@@ -4,9 +4,10 @@ import argparse
 import csv
 from pathlib import Path
 
-COLORS = {"baseline": "#2a78d6", "photo_aug": "#eb6834", "curriculum": "#1baf7a", "imagenet": "#eda100"}
+COLORS = {"imagenet": "#eda100", "photo_aug_imagenet": "#eb6834", "curriculum_imagenet": "#1baf7a", "baseline": "#2a78d6"}
 SPARE_COLORS = ["#e87ba4", "#008300", "#6250d6", "#e34948"]
-NAMES = {"baseline": "Baseline", "photo_aug": "Photo augmentation", "curriculum": "Curriculum", "imagenet": "ImageNet encoder"}
+NAMES = {"imagenet": "ImageNet encoder", "photo_aug_imagenet": "ImageNet + photo augmentation",
+         "curriculum_imagenet": "ImageNet + curriculum", "baseline": "CROHME encoder"}
 SURFACE, TEXT, TEXT_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 METRICS = {"val_ExpRate": ("Validation ExpRate (%)", 100.0), "val_loss": ("Validation loss", 1.0)}
 
@@ -87,7 +88,7 @@ def plot(curves, metric, out):
 
 def main():
     parser = argparse.ArgumentParser(description="Plot a metric per epoch for several training runs.")
-    parser.add_argument("runs", nargs="+", help="NAME=RUN_DIR, e.g. baseline=/content/drive/MyDrive/comer_runs/baseline")
+    parser.add_argument("runs", nargs="+", help="NAME=RUN_DIR, e.g. imagenet=/content/drive/MyDrive/comer_runs/imagenet")
     parser.add_argument("--metric", default="val_ExpRate", help="val_ExpRate or val_loss")
     parser.add_argument("--out", type=Path, default=Path("training_curves.png"))
     args = parser.parse_args()
