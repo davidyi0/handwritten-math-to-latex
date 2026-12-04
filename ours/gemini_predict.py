@@ -74,12 +74,13 @@ def record(item, model, prediction, latency, batch_size, error=None):
     return rec
 
 
-# Keeps the finished records in `out` (repairing escapes in older ones) and drops failed ones, so this run retries them.
+# Keeps one finished record per image in `out` (repairing escapes in older ones) and drops failed ones, so this run retries them.
 def resume(out):
     if not out.exists():
         return set()
     with open(out, encoding="utf-8") as f:
-        kept = [r for r in (json.loads(line) for line in f if line.strip()) if "error" not in r]
+        finished = [r for r in (json.loads(line) for line in f if line.strip()) if "error" not in r]
+    kept = list({r["id"]: r for r in reversed(finished)}.values())[::-1]
     for r in kept:
         r["prediction"] = r["prediction"].translate(UNDO_ESCAPES)
     with open(out, "w", encoding="utf-8") as f:
